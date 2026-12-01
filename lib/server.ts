@@ -10,15 +10,18 @@ export async function adminAccess():Promise<AdminAccess>{const user=await identi
 export async function isAdmin(permission?:Permission){const a=await adminAccess();return a.owner||(permission?a.permissions.includes(permission):a.permissions.length>0);}
 export async function catalog(){
  const result=await db().prepare('SELECT * FROM products ORDER BY sku NULLS LAST,id').all();
- const marker=await db().prepare('SELECT value FROM settings WHERE id=?').bind('single-price-20261105').first();
+ const saved=await db().prepare('SELECT value FROM settings WHERE id=?').bind('promo399-tiers-v1').first<{value:string}>();
+ const savedTiers:Record<string,number[]>=saved?JSON.parse(saved.value):{};
  const pack=await db().prepare('SELECT value FROM settings WHERE id=?').bind('packing-20261105').first<{value:string}>();
  const packing:Record<string,{capacity:number|null;weightKg:number}>=pack?JSON.parse(pack.value):{};
  const products=(result.results as unknown as typeof initialProducts).map(p=>{
   const matched=packing[p.id]??packingByName(p.name);
-  return {...p,tiers:[p.price,p.price,p.price,p.price,p.price],parcelCapacity:matched?.capacity??null,parcelWeightKg:matched?.weightKg??25};
+  const seed=initialProducts.find(i=>i.id===p.id);
+  const tiers=savedTiers[p.id]??(seed&&["SX", "OO", "OO-P", "OOO", "O", "O4", "AA", "A", "A-PLUS", "AB", "2A", "2A2", "B", "CD", "2B", "C", "C8", "2C", "D", "D7", "D11", "2D", "E", "F", "F-LARGE", "G", "P", "CHOR", "CHOR8", "7", "H", "L-LONG", "I-PLUS5", "I5", "C5", "S-KERRY", "M-KERRY", "M-PLUS-KERRY", "L-KERRY"].includes(p.id)?seed.tiers:Array(5).fill(p.price));
+  return {...p,price:tiers[0] as number,tiers:tiers as number[],parcelCapacity:matched?.capacity??null,parcelWeightKg:matched?.weightKg??25};
  });
  const s=await db().prepare('SELECT value FROM settings WHERE id=?').bind('shop').first<{value:string}>();
- const settings={...defaultSettings,...(s?JSON.parse(s.value):{}),pricingReady:!!marker,freeShipping:0};
+ const settings={...defaultSettings,...(s?JSON.parse(s.value):{}),pricingReady:true,freeShipping:399};
  const images=(await db().prepare('SELECT id,product_id,slot FROM product_images ORDER BY slot').all()).results as {id:string,product_id:string,slot:number}[];
  return {products:products.map((p,i)=>({...p,category:p.category||'กล่อง',sku:p.sku||initialProducts.find(d=>d.id===p.id)?.sku||String(i+1).padStart(3,'0'),images:images.filter(i=>i.product_id===p.id).map(i=>({id:i.id,slot:i.slot,url:'/api/product-images?id='+i.id}))})),settings};
 }
