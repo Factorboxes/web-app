@@ -12,6 +12,6 @@ export default function RateProgress({baseSubtotal}:{baseSubtotal:number}){
      <strong>เพิ่มอีก {money(target*100-baseSubtotal)} บาท {next===0?'ก็ส่งฟรี':'ถึงเรท '+fmt(target)+' บาท'}</strong>
      <progress aria-label={'ยอดสะสมสำหรับเรท '+fmt(target)+' บาท'} max={target*100} value={baseSubtotal}/>
    </>}
-   <small>ยอดสะสม ฿{money(baseSubtotal)} · คิดจากราคาเรทแรก ก่อน VAT และคูปอง</small>
+   <small>ยอดสะสม ฿{money(baseSubtotal)} · คิดจากราคาเรทแรก รวม VAT ก่อนใช้คูปอง</small>
  </div>;
 }

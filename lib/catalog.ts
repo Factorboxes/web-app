@@ -10,7 +10,7 @@ export type Coupon={scope?:'regular'|'special',code:string,kind:'fixed'|'percent
 export function totals<T extends {price:number,qty:number,tiers?:number[],id?:string,parcelCapacity?:number|null,parcelWeightKg?:number}>(items:T[],s:typeof defaultSettings,coupon?:Coupon|null,special?:Coupon|null){
  const baseSubtotal=items.reduce((sum,i)=>sum+i.price*i.qty,0);
  const tierIndex=tierThresholds.reduce((best,limit,i)=>baseSubtotal>=limit*100?i:best,0);
- const pricedItems=items.map(i=>({...i,basePrice:i.price,price:i.tiers?.[tierIndex]??i.price,priceBasis:'exclusive-vat-20261105'}));
+ const pricedItems=items.map(i=>({...i,basePrice:i.price,price:i.tiers?.[tierIndex]??i.price,priceBasis:'inclusive-vat-20261201'}));
  const tierSubtotal=pricedItems.reduce((sum,i)=>sum+i.price*i.qty,0);
  const couponValid=!!coupon&&coupon.active===1&&tierSubtotal>=coupon.minimum&&(!coupon.ends_at||Date.parse(coupon.ends_at)>=Date.now());
  const couponDiscount=couponValid?Math.min(tierSubtotal,Math.max(0,coupon!.kind==='fixed'?coupon!.value:Math.round(tierSubtotal*coupon!.value/10000))):0;
@@ -18,7 +18,7 @@ export function totals<T extends {price:number,qty:number,tiers?:number[],id?:st
  const specialValid=!!special&&special.scope==='special'&&special.code!==coupon?.code&&special.active===1&&afterRegular>=special.minimum&&(!special.ends_at||Date.parse(special.ends_at)>=Date.now());
  const specialDiscount=specialValid?Math.min(afterRegular,Math.max(0,special!.kind==='fixed'?special!.value:Math.round(afterRegular*special!.value/10000))):0;
  const netSubtotal=afterRegular-specialDiscount;
- const vat=Math.round(netSubtotal*s.vatRate/100),subtotal=netSubtotal+vat;
+ const subtotal=netSubtotal,vat=Math.round(subtotal*s.vatRate/(100+s.vatRate));
  const packing=items.map(i=>{
   const capacity=i.parcelCapacity,weight=i.parcelWeightKg;
   const valid=Number.isSafeInteger(capacity)&&Number(capacity)>0&&Number.isFinite(weight)&&Number(weight)>0&&Number(weight)<=25&&Number.isSafeInteger(i.qty)&&i.qty>0;

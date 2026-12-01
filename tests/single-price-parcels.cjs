@@ -22,7 +22,7 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),ts=require('type
  const t=c.totals(basket,settings);
  assert.equal(t.tierIndex,1);assert.equal(t.tierSubtotal,205000+81250);
  assert.equal(t.shippingReady,true);assert(t.parcelGroups.every(g=>g.weightKg<=25));
- assert.equal(c.totals([item('C',100)],settings).total,54035);
+ assert.equal(c.totals([item('C',100)],settings).total,50500);
  await pg.exec(fs.readFileSync('supabase/23-single-price-parcel-shipping.sql','utf8'));
  await pg.query("INSERT INTO settings(id,value) VALUES('shop',$1) ON CONFLICT(id) DO UPDATE SET value=excluded.value",[JSON.stringify(settings)]);
  mods['@/lib/carriers']=load('lib/carriers.ts');mods['./server']=server;mods['./coupon-rules']=load('lib/coupon-rules.ts');mods['@/lib/coupons']=load('lib/coupons.ts');
@@ -33,10 +33,10 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),ts=require('type
  let response=await route.POST(request({...input,items:[{id:'SX',qty:1}]}));assert.equal(response.status,400);
  response=await route.POST(request({...input,items:[{id:'A',qty:1000},{id:'B',qty:250}]}));assert.equal(response.status,200,JSON.stringify(await response.clone().json()));
  const order=(await pg.query('SELECT * FROM orders WHERE id=$1',[input.key])).rows[0];
- assert.equal(order.total,306288);assert.equal(order.shipping,0);assert.equal(order.vat,20038);
+ assert.equal(order.total,286250);assert.equal(order.shipping,0);assert.equal(order.vat,18727);
  assert.deepEqual(JSON.parse(order.items).map(i=>i.price),[205,325]);
  await pg.exec("INSERT INTO coupons(code,kind,value,minimum,active,scope) VALUES('R5','percent',500,0,1,'regular')");
  response=await route.POST(request({...input,key:crypto.randomUUID(),items:[{id:'C',qty:80}],coupon:'R5'}));
- assert.equal(response.status,200,JSON.stringify(await response.clone().json()));assert.equal((await response.json()).order.total,41067);
+ assert.equal(response.status,200,JSON.stringify(await response.clone().json()));assert.equal((await response.json()).order.total,38380);
  await pg.close(); console.log('PASS: tier boundaries, 39 tiered products, mixed cart, minimum, free shipping, order API, VAT and coupon.');
 })().catch(e=>{console.error(e);process.exit(1)});
