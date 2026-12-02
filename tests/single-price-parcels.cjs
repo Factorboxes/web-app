@@ -17,17 +17,20 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),ts=require('type
    assert.equal(t.shippingReady,b*100+d>=39900);assert.equal(t.shipping,0);
   }
  }
- assert.equal(c.initialProducts.filter(p=>p.tiers[0]!==p.tiers[4]).length,40);
+ assert.equal(c.initialProducts.filter(p=>p.tiers[0]!==p.tiers[4]).length,44);
  const basket=[item('A',1000),item('B',250)];
  const t=c.totals(basket,settings);
- assert.equal(t.tierIndex,1);assert.equal(t.tierSubtotal,205000+81250);
+ assert.equal(t.tierIndex,1);assert.equal(t.tierSubtotal,212000+80250);
  assert.equal(t.shippingReady,true);assert(t.parcelGroups.every(g=>g.weightKg<=25));
- assert.equal(c.totals([item('C',100)],settings).total,50500);
+ assert.equal(c.totals([item('C',100)],settings).total,50100);
  await pg.exec(fs.readFileSync('supabase/23-single-price-parcel-shipping.sql','utf8'));
- await pg.exec(fs.readFileSync('supabase/dec02-promo-prices.sql','utf8'));
+ await pg.exec(fs.readFileSync('supabase/dec02-fruit-and-standard.sql','utf8'));
+ for(const [n,v] of [399,3000,7500,15000,25000].entries())for(const delta of [-1,0,1]){
+ const result=c.totals([item('FRUIT-C9',1),{price:v*100-1050+delta,qty:1}],settings);
+ assert.equal(result.pricedItems[0].price,[1050,990,950,910,890][delta<0?Math.max(0,n-1):n]);}
  const live=await server.catalog();
- for(const seed of c.initialProducts.slice(0,40)){const actual=live.products.find(x=>x.id===seed.id);assert.equal(actual.active,1);assert.deepEqual(actual.tiers,seed.tiers);}
- assert.deepEqual(live.products.find(x=>x.id==='S-KERRY').tiers,[758,715,615,631,589]);
+ for(const seed of c.initialProducts.slice(0,44)){const actual=live.products.find(x=>x.id===seed.id);assert.equal(actual.active,1);assert.deepEqual(actual.tiers,seed.tiers);}
+ assert.deepEqual(live.products.find(x=>x.id==='S-KERRY').tiers,[822,782,722,682,642]);
  await pg.query("INSERT INTO settings(id,value) VALUES('shop',$1) ON CONFLICT(id) DO UPDATE SET value=excluded.value",[JSON.stringify(settings)]);
  mods['@/lib/carriers']=load('lib/carriers.ts');mods['./server']=server;mods['./coupon-rules']=load('lib/coupon-rules.ts');mods['@/lib/coupons']=load('lib/coupons.ts');
  const route=load('app/api/shop/route.ts');
@@ -37,10 +40,11 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),ts=require('type
  let response=await route.POST(request({...input,items:[{id:'SX',qty:1}]}));assert.equal(response.status,400);
  response=await route.POST(request({...input,items:[{id:'A',qty:1000},{id:'B',qty:250}]}));assert.equal(response.status,200,JSON.stringify(await response.clone().json()));
  const order=(await pg.query('SELECT * FROM orders WHERE id=$1',[input.key])).rows[0];
- assert.equal(order.total,286250);assert.equal(order.shipping,0);assert.equal(order.vat,18727);
- assert.deepEqual(JSON.parse(order.items).map(i=>i.price),[205,325]);
+ assert.equal(order.total,292250);assert.equal(order.shipping,0);assert.equal(order.vat,19119);
+ assert.deepEqual(JSON.parse(order.items).map(i=>i.price),[212,321]);
  await pg.exec("INSERT INTO coupons(code,kind,value,minimum,active,scope) VALUES('R5','percent',500,0,1,'regular')");
  response=await route.POST(request({...input,key:crypto.randomUUID(),items:[{id:'C',qty:80}],coupon:'R5'}));
- assert.equal(response.status,200,JSON.stringify(await response.clone().json()));assert.equal((await response.json()).order.total,38380);
- await pg.close(); console.log('PASS: tier boundaries, 40 tiered products, mixed cart, minimum, free shipping, order API, VAT and coupon.');
+ assert.equal(response.status,200,JSON.stringify(await response.clone().json()));assert.equal((await response.json()).order.total,38076);
+ const k=crypto.randomUUID();response=await route.POST(request({...input,key:k,items:[{id:'FRUIT-C9',qty:100},{id:'A',qty:100}]}));assert.equal(response.status,200);const mixed=(await pg.query('SELECT * FROM orders WHERE id=$1',[k])).rows[0];assert.deepEqual(JSON.parse(mixed.items).map(i=>[i.price,i.tierIndex]),[[1050,0],[212,1]]);assert.equal(mixed.total,126200);
+ await pg.close(); console.log('PASS: tier boundaries, 44 tiered products, mixed cart, minimum, free shipping, order API, VAT and coupon.');
 })().catch(e=>{console.error(e);process.exit(1)});

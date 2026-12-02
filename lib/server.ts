@@ -17,7 +17,7 @@ export async function catalog(){
  const products=(result.results as unknown as typeof initialProducts).map(p=>{
   const matched=packing[p.id]??packingByName(p.name);
   const seed=initialProducts.find(i=>i.id===p.id);
-  const tiers=savedTiers[p.id]??(seed&&["SX", "OO", "OO-P", "OOO", "O", "O4", "AA", "A", "A-PLUS", "AB", "2A", "2A2", "B", "CD", "2B", "C", "C8", "2C", "D", "D7", "D11", "2D", "E", "F", "F-LARGE", "G", "P", "CHOR", "CHOR8", "7", "H", "L-LONG", "I-PLUS5", "I5", "I3", "C5", "S-KERRY", "M-KERRY", "M-PLUS-KERRY", "L-KERRY"].includes(p.id)?seed.tiers:Array(5).fill(p.price));
+  const tiers=savedTiers[p.id]??(seed&&["SX", "OO", "OO-P", "OOO", "O", "O4", "AA", "A", "A-PLUS", "AB", "2A", "2A2", "B", "CD", "2B", "C", "C8", "2C", "D", "D7", "D11", "2D", "E", "F", "F-LARGE", "G", "P", "CHOR", "CHOR8", "7", "H", "L-LONG", "I-PLUS5", "I5", "I3", "C5", "S-KERRY", "M-KERRY", "M-PLUS-KERRY", "L-KERRY","FRUIT-C9","FRUIT-D11","FRUIT-S","FRUIT-M"].includes(p.id)?seed.tiers:Array(5).fill(p.price));
   return {...p,price:tiers[0] as number,tiers:tiers as number[],parcelCapacity:matched?.capacity??null,parcelWeightKg:matched?.weightKg??25};
  });
  const s=await db().prepare('SELECT value FROM settings WHERE id=?').bind('shop').first<{value:string}>();
