@@ -8,7 +8,7 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),ts=require('type
  mods['./mixed-packing']=load('lib/mixed-packing.ts');const c=mods['./catalog']=mods['@/lib/catalog']=load('lib/catalog.ts'); const server=mods['@/lib/server']=load('lib/server.ts');
  const settings={...c.defaultSettings,pricingReady:true,shippingPerParcel:150};
  const item=(id,qty)=>({...c.initialProducts.find(p=>p.id===id),qty});
- assert.equal(c.initialProducts.length,43);
+ assert.equal(c.initialProducts.length,44);
 
  for(const [i,b] of c.tierThresholds.entries()){
   for(const d of [-1,0,1]){
@@ -17,13 +17,17 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),ts=require('type
    assert.equal(t.shippingReady,b*100+d>=39900);assert.equal(t.shipping,0);
   }
  }
- assert.equal(c.initialProducts.filter(p=>p.tiers[0]!==p.tiers[4]).length,39);
+ assert.equal(c.initialProducts.filter(p=>p.tiers[0]!==p.tiers[4]).length,40);
  const basket=[item('A',1000),item('B',250)];
  const t=c.totals(basket,settings);
  assert.equal(t.tierIndex,1);assert.equal(t.tierSubtotal,205000+81250);
  assert.equal(t.shippingReady,true);assert(t.parcelGroups.every(g=>g.weightKg<=25));
  assert.equal(c.totals([item('C',100)],settings).total,50500);
  await pg.exec(fs.readFileSync('supabase/23-single-price-parcel-shipping.sql','utf8'));
+ await pg.exec(fs.readFileSync('supabase/dec02-promo-prices.sql','utf8'));
+ const live=await server.catalog();
+ for(const seed of c.initialProducts.slice(0,40)){const actual=live.products.find(x=>x.id===seed.id);assert.equal(actual.active,1);assert.deepEqual(actual.tiers,seed.tiers);}
+ assert.deepEqual(live.products.find(x=>x.id==='S-KERRY').tiers,[758,715,615,631,589]);
  await pg.query("INSERT INTO settings(id,value) VALUES('shop',$1) ON CONFLICT(id) DO UPDATE SET value=excluded.value",[JSON.stringify(settings)]);
  mods['@/lib/carriers']=load('lib/carriers.ts');mods['./server']=server;mods['./coupon-rules']=load('lib/coupon-rules.ts');mods['@/lib/coupons']=load('lib/coupons.ts');
  const route=load('app/api/shop/route.ts');
@@ -38,5 +42,5 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),ts=require('type
  await pg.exec("INSERT INTO coupons(code,kind,value,minimum,active,scope) VALUES('R5','percent',500,0,1,'regular')");
  response=await route.POST(request({...input,key:crypto.randomUUID(),items:[{id:'C',qty:80}],coupon:'R5'}));
  assert.equal(response.status,200,JSON.stringify(await response.clone().json()));assert.equal((await response.json()).order.total,38380);
- await pg.close(); console.log('PASS: tier boundaries, 39 tiered products, mixed cart, minimum, free shipping, order API, VAT and coupon.');
+ await pg.close(); console.log('PASS: tier boundaries, 40 tiered products, mixed cart, minimum, free shipping, order API, VAT and coupon.');
 })().catch(e=>{console.error(e);process.exit(1)});
